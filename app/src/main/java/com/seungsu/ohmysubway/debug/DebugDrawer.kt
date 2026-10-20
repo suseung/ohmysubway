@@ -4,7 +4,8 @@ import android.content.Context
 import android.content.Intent
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -33,12 +34,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.zIndex
 import com.chuckerteam.chucker.api.Chucker
 import com.seungsu.ohmysubway.BuildConfig
 import com.seungsu.ohmysubway.design.compose.BuildConfig as DesignSystemBuildConfig
@@ -101,22 +103,52 @@ fun DebugDrawerHost(content: @Composable () -> Unit) {
             },
         ) {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                Box(modifier = Modifier.fillMaxSize()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .pointerInput(Unit) { openOnTitleLongPress { setDrawerOpen(true) } },
+                ) {
                     content()
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.TopCenter)
-                            .fillMaxWidth()
-                            .padding(horizontal = TITLE_ZONE_INSET)
-                            .height(TITLE_ZONE_HEIGHT)
-                            .zIndex(1f)
-                            .pointerInput(Unit) {
-                                detectTapGestures(onLongPress = { setDrawerOpen(true) })
-                            },
-                    )
                 }
             }
         }
+    }
+}
+
+/**
+ * 타이틀 영역을 길게 누르면 [onLongPress] 를 부른다.
+ *
+ * **화면 위에 손잡이 박스를 덮지 않는 이유.** 예전엔 타이틀 위에 투명 박스를 올려 길게 누르기를 받았는데,
+ * 그 박스가 짧은 탭까지 먹어서 오른쪽 액션이 둘 이상인 화면(ohmyalarm 일정 수정의 휴지통+저장)에서는 72dp 여백 안쪽에
+ * 들어간 아이콘이 눌리지 않았다(2026-10-20). 그래서 바깥 Box 가 Initial 단계에서 터치를 먼저 엿보기만 하고,
+ * 길게 누른 게 확정됐을 때만 그 손가락의 나머지 이벤트를 먹는다 — 짧은 탭은 그대로 아래 버튼에 간다.
+ */
+private suspend fun PointerInputScope.openOnTitleLongPress(onLongPress: () -> Unit) {
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        val inset = TITLE_ZONE_INSET.toPx()
+        val inZone = down.position.y < TITLE_ZONE_HEIGHT.toPx() &&
+            down.position.x in inset..(size.width - inset)
+        if (!inZone) return@awaitEachGesture
+
+        // 시간 안에 떼거나 움직이면(탭·스크롤) 아무것도 안 한다. 끝까지 누르고 있으면 null.
+        val ended = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+            while (true) {
+                val change = awaitPointerEvent(PointerEventPass.Initial).changes
+                    .firstOrNull { it.id == down.id } ?: break
+                if (!change.pressed) break
+                if ((change.position - down.position).getDistance() > viewConfiguration.touchSlop) break
+            }
+            true
+        }
+        if (ended != null) return@awaitEachGesture
+
+        onLongPress()
+        // 길게 누른 손가락을 뗄 때 아래 버튼이 클릭으로 받지 않게, 뗄 때까지 먹는다.
+        do {
+            val event = awaitPointerEvent(PointerEventPass.Initial)
+            event.changes.forEach { it.consume() }
+        } while (event.changes.any { it.pressed })
     }
 }
 

@@ -182,7 +182,7 @@ object ArrivalWidgetUpdater {
                     return when (directed) {
                         is DirectedArrivals.NotConnected -> current.copy(
                             loading = false,
-                            errorMessage = "두 역이 같은 노선으로 연결되어 있지 않아요",
+                            errorMessage = "환승 한 번으로 연결되지 않는 두 역이에요",
                         )
 
                         is DirectedArrivals.Success -> {

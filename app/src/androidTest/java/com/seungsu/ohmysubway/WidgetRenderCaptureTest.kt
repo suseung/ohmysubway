@@ -60,8 +60,19 @@ class WidgetRenderCaptureTest {
                 val (wDp, hDp) = size
                 val w = (wDp * density).toInt()
                 val h = (hDp * density).toInt()
+                // 위젯 크기는 id 의 옵션이고, 바뀌면 위젯이 비동기로 다시 그려진다. 뷰를 만들기 전에 옵션을
+                // 바꾸고 기다리지 않으면 이전 크기의 그림이 이 크기 이름으로 저장된다.
+                AppWidgetManager.getInstance(context).updateAppWidgetOptions(
+                    id,
+                    Bundle().apply {
+                        putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, wDp)
+                        putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, wDp)
+                        putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, hDp)
+                        putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, hDp)
+                    },
+                )
+                delay(RESIZE_SETTLE_MS)
                 val view = host.createView(context, id, info)
-                view.updateAppWidgetSize(Bundle(), wDp, hDp, wDp, hDp)
                 view.measure(
                     View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
                     View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY),
@@ -79,5 +90,6 @@ class WidgetRenderCaptureTest {
     companion object {
         private const val HOST_ID = 3000
         private const val RENDER_SETTLE_MS = 2_500L
+        private const val RESIZE_SETTLE_MS = 2_000L
     }
 }

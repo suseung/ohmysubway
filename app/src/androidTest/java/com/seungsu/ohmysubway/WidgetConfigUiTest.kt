@@ -112,7 +112,7 @@ class WidgetConfigUiTest {
             "환승역 안내가 보여야 한다",
             device.wait(Until.hasObject(By.textContains("신도림에서 2호선")), TIMEOUT_MS),
         )
-        assertTrue("연결 안 됨 오류는 없어야 한다", !device.hasObject(By.textContains("닿지 않는")))
+        assertTrue("연결 안 됨 오류는 없어야 한다", !device.hasObject(By.textContains("안내할 수 없어요")))
         robot.screenshot("widget_config_transfer.png")
 
         device.findObject(By.scrollable(true))?.scroll(Direction.DOWN, 1f)
@@ -136,7 +136,7 @@ class WidgetConfigUiTest {
 
         assertTrue(
             "닿지 않는다는 안내가 보여야 한다",
-            device.wait(Until.hasObject(By.textContains("닿지 않는")), TIMEOUT_MS),
+            device.wait(Until.hasObject(By.textContains("안내할 수 없어요")), TIMEOUT_MS),
         )
         device.findObject(By.scrollable(true))?.scroll(Direction.DOWN, 1f)
         device.waitForIdle()

@@ -115,7 +115,7 @@ private fun WidgetConfigContent(
         if (state.notConnected) {
             Spacer(modifier = Modifier.height(12.dp))
             Text(
-                text = "한 번 갈아타서는 닿지 않는 역이에요. 환승 1회까지만 지원해요.",
+                text = "이 두 역은 안내할 수 없어요. 환승 1회까지만 지원하고, 같은 노선 안에서 지선으로 갈아타는 구간은 아직 안 돼요.",
                 style = SsTheme.typos.regular.font12,
                 color = colors.system.red,
             )

@@ -68,12 +68,16 @@ private fun WidgetContent(data: ArrivalWidgetData) {
     val compact = size.height < COMPACT_HEIGHT
     val showTerminal = size.width >= TERMINAL_MIN_WIDTH
     val showUpdatedAt = size.width >= TIMESTAMP_MIN_WIDTH && !compact
-    val transfer = data.transfer?.takeIf { data.configured }
-    val maxRows = if (compact) {
-        1
-    } else {
-        val transferHeight = if (transfer != null) ROW_HEIGHT_DP else 0f
-        ((size.height.value - HEADER_HEIGHT_DP - transferHeight) / ROW_HEIGHT_DP).toInt().coerceIn(1, MAX_WIDGET_ROWS)
+    // 높이가 낮은 위젯(compact)은 도착 한 줄이 우선이다 — 환승 줄까지 넣으면 도착 줄이 밀려난다.
+    val transfer = data.transfer?.takeIf { data.configured && !compact }
+    val maxRows = when {
+        compact -> 1
+        // 환승 줄이 있으면 머리글이 두 줄이라 도착 줄이 들어갈 자리가 한 줄 이상 줄어든다.
+        // 실측(에뮬레이터 렌더): 위 여백·머리글·환승 줄·아래 여백이 약 70dp, 도착 한 줄이 약 22dp.
+        transfer != null ->
+            ((size.height.value - TRANSFER_CHROME_HEIGHT_DP) / TRANSFER_ROW_HEIGHT_DP).toInt().coerceIn(1, MAX_WIDGET_ROWS)
+        else ->
+            ((size.height.value - HEADER_HEIGHT_DP) / ROW_HEIGHT_DP).toInt().coerceIn(1, MAX_WIDGET_ROWS)
     }
 
     Column(
@@ -291,6 +295,8 @@ private fun formatTime(millis: Long): String =
 private const val MAX_WIDGET_ROWS = 4
 private const val HEADER_HEIGHT_DP = 30f
 private const val ROW_HEIGHT_DP = 20f
+private const val TRANSFER_CHROME_HEIGHT_DP = 70f
+private const val TRANSFER_ROW_HEIGHT_DP = 22f
 private val COMPACT_HEIGHT = 80.dp
 private val TERMINAL_MIN_WIDTH = 210.dp
 private val TIMESTAMP_MIN_WIDTH = 150.dp

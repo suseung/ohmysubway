@@ -35,14 +35,15 @@ class FastTransferRepositoryImpl @Inject constructor(
                 terminal = row[2].content,
                 toLine = row[3].content,
                 afterStation = row[4].content,
-                car = row[5].int,
-                door = row[6].int,
+                origin = row[5].content,
+                car = row[6].int,
+                door = row[7].int,
             )
         }
     }
 
     private companion object {
         const val ASSET_PATH = "fast_transfer.json"
-        const val ROW_SIZE = 7
+        const val ROW_SIZE = 8
     }
 }

@@ -12,6 +12,7 @@ import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.state.getAppWidgetState
 import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.state.PreferencesGlanceStateDefinition
+import com.seungsu.ohmysubway.domain.model.CarDoor
 import com.seungsu.ohmysubway.domain.model.DirectedArrivals
 import com.seungsu.ohmysubway.domain.usecase.GetDirectedArrivalsUseCase
 import dagger.hilt.EntryPoint
@@ -190,6 +191,14 @@ object ArrivalWidgetUpdater {
                                 loading = false,
                                 errorMessage = null,
                                 updatedAtMillis = fetchedAt,
+                                transfer = directed.transfer?.let {
+                                    WidgetTransfer(
+                                        station = it.station,
+                                        toLineName = it.toLineName,
+                                        carDoors = it.carDoors.map(CarDoor::toString),
+                                        directionKnown = it.directionKnown,
+                                    )
+                                },
                                 arrivals = directed.arrivals.take(MAX_WIDGET_ARRIVALS).map { item ->
                                     // 데이터 지연을 보정한 남은 시간으로 도착 예정 시각을 만든다
                                     val remaining = item.arrival.remainingSeconds(fetchedAt)

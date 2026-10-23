@@ -42,11 +42,13 @@ class WidgetPinVisualCheckTest {
         val glanceId = waitForGlanceId(manager)
         assertTrue("위젯이 홈에 고정되지 않았다", glanceId != null)
 
+        // 다른 구간으로 보고 싶으면: am instrument -e start 영등포 -e dest 문래 ...
+        val args = InstrumentationRegistry.getArguments()
         ArrivalWidgetUpdater.configure(
             context = context,
             glanceId = glanceId!!,
-            startStation = "강남",
-            destinationStation = "성수",
+            startStation = args.getString("start") ?: "강남",
+            destinationStation = args.getString("dest") ?: "성수",
         )
 
         device.pressHome()

@@ -13,6 +13,7 @@ import com.seungsu.ohmysubway.widget.ArrivalWidgetUpdater
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -69,10 +70,27 @@ class ArrivalWidgetE2ETest {
 
     @Test
     fun 연결되지_않은_두_역이면_안내메시지가_저장된다() = runBlocking {
-        val data = configureAndRead(startStation = "강남", destinationStation = "불암산")
+        // 우이신설선 → 경춘선은 한 번 갈아타서는 닿지 않는다 (신설동 1호선 → 청량리 경춘선, 환승 2회)
+        val data = configureAndRead(startStation = "북한산우이", destinationStation = "춘천")
 
         assertTrue("연결 안 됨 안내가 있어야 한다", data.errorMessage?.contains("연결") == true)
         assertTrue("도착정보는 비어야 한다", data.arrivals.isEmpty())
+        assertNull("환승 안내도 없어야 한다", data.transfer)
+    }
+
+    @Test
+    fun 환승이_필요한_두_역이면_환승역과_내릴_칸이_저장된다() = runBlocking {
+        // 영등포(1호선) → 문래(2호선): 신도림에서 환승. 영등포→신도림은 신창·인천 방향이라 6-2.
+        val data = configureAndRead(startStation = "영등포", destinationStation = "문래")
+
+        assertNull("오류 없이 조회돼야 한다: ${data.errorMessage}", data.errorMessage)
+        val transfer = data.transfer
+        assertNotNull("환승 안내가 있어야 한다", transfer)
+        assertEquals("신도림", transfer!!.station)
+        assertEquals("2호선", transfer.toLineName)
+        assertEquals(listOf("6-2"), transfer.carDoors)
+        // 보여주는 열차는 시작역(1호선)에서 환승역 방향이어야 한다
+        data.arrivals.forEach { assertEquals("1호선", it.lineName) }
     }
 
     private suspend fun configureAndRead(

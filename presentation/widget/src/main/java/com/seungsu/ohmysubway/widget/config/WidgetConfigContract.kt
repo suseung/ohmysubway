@@ -32,6 +32,8 @@ data class WidgetConfigState(
     val selectedStart: String? = null,
     val selectedDest: String? = null,
     val notConnected: Boolean = false,
+    /** 한 노선으로 안 이어지지만 환승 1회로 닿을 때의 안내 (예: "신도림에서 2호선으로 환승") */
+    val transferHint: String? = null,
     val appearance: WidgetAppearance = WidgetAppearance(),
 ) : ViewState {
     val canSave: Boolean

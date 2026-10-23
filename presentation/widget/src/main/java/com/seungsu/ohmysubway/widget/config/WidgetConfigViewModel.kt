@@ -5,6 +5,8 @@ import com.seungsu.ohmysubway.domain.model.StationSummary
 import com.seungsu.ohmysubway.domain.repository.SubwayLineRepository
 import com.seungsu.ohmysubway.domain.usecase.SearchStationsUseCase
 import com.seungsu.ohmysubway.domain.util.DirectionResolver
+import com.seungsu.ohmysubway.domain.util.TransferPlanner
+import com.seungsu.ohmysubway.domain.util.stationDisplayName
 import com.seungsu.ohmysubway.widget.MIN_ALPHA
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -33,13 +35,13 @@ class WidgetConfigViewModel @Inject constructor(
             }
 
             is WidgetConfigIntent.UpdateStartQuery -> {
-                setState { copy(startQuery = intent.query, selectedStart = null, notConnected = false) }
+                setState { copy(startQuery = intent.query, selectedStart = null, notConnected = false, transferHint = null) }
                 val results = search(intent.query)
                 setState { copy(startResults = results) }
             }
 
             is WidgetConfigIntent.UpdateDestQuery -> {
-                setState { copy(destQuery = intent.query, selectedDest = null, notConnected = false) }
+                setState { copy(destQuery = intent.query, selectedDest = null, notConnected = false, transferHint = null) }
                 val results = search(intent.query)
                 setState { copy(destResults = results) }
             }
@@ -78,10 +80,16 @@ class WidgetConfigViewModel @Inject constructor(
         val dest = currentState { selectedDest } ?: return
         if (start == dest) return
 
-        val connected = DirectionResolver
-            .resolve(subwayLineRepository.getLines(), start, dest)
-            .isNotEmpty()
-        setState { copy(notConnected = !connected) }
+        val lines = subwayLineRepository.getLines()
+        val direct = DirectionResolver.resolve(lines, start, dest).isNotEmpty()
+        // 직통이 없으면 환승 1회로 닿는지 본다. 닿으면 저장할 수 있고, 어디서 갈아타는지 알려준다.
+        val plan = if (direct) null else TransferPlanner.plan(lines, start, dest)
+        setState {
+            copy(
+                notConnected = !direct && plan == null,
+                transferHint = plan?.let { "${it.station.stationDisplayName}에서 ${it.toLeg.lineName}(으)로 환승해요" },
+            )
+        }
     }
 
     private fun save() {

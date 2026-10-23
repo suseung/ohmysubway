@@ -14,6 +14,8 @@ data class ArrivalWidgetData(
     val loadingStartedAtMillis: Long = 0L,
     val errorMessage: String? = null,
     val arrivals: List<WidgetArrivalItem> = emptyList(),
+    /** 한 노선으로 안 이어져 갈아타야 할 때의 환승 안내. 직통이면 null. */
+    val transfer: WidgetTransfer? = null,
     val appearance: WidgetAppearance = WidgetAppearance(),
 ) {
     val configured: Boolean
@@ -79,6 +81,28 @@ data class WidgetArrivalItem(
     /** 초 단위 정보가 있으면 도착 예정 시각. 위젯이 여기서부터 카운트다운한다. */
     val arrivalAtMillis: Long? = null,
 )
+
+/**
+ * 환승 안내 한 줄. [carDoors] 가 비어 있으면 어디서 갈아타는지만 알고 칸 정보는 없는 경우다.
+ * [directionKnown] 이 false 이고 [carDoors] 가 둘 이상이면 어느 쪽인지 모르는 상태라 "또는"으로 보여준다.
+ */
+@Serializable
+data class WidgetTransfer(
+    val station: String,
+    val toLineName: String,
+    val carDoors: List<String> = emptyList(),
+    val directionKnown: Boolean = true,
+) {
+    /** 예: "신도림 2호선 환승 · 5-1" / "시청 2호선 환승 · 1-1 또는 10-4" / "신도림 2호선 환승" */
+    fun summary(): String {
+        val head = "$station $toLineName 환승"
+        return when {
+            carDoors.isEmpty() -> head
+            directionKnown || carDoors.size == 1 -> "$head · ${carDoors.joinToString(" / ")}"
+            else -> "$head · ${carDoors.joinToString(" 또는 ")}"
+        }
+    }
+}
 
 /**
  * 위젯 외형. 배경색과 투명도만 사용자가 고른다.

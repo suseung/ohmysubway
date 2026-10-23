@@ -102,6 +102,51 @@ class WidgetConfigUiTest {
         assertEquals(NAVY_ARGB, saved.appearance.backgroundArgb)
     }
 
+    @Test
+    fun 환승이_필요한_두_역을_고르면_환승역을_알려주고_저장할_수_있다() {
+        val fields = robot.editFields()
+        robot.selectStation(fields[0], "영등포")
+        robot.selectStation(fields[1], "문래")
+
+        assertTrue(
+            "환승역 안내가 보여야 한다",
+            device.wait(Until.hasObject(By.textContains("신도림에서 2호선")), TIMEOUT_MS),
+        )
+        assertTrue("연결 안 됨 오류는 없어야 한다", !device.hasObject(By.textContains("닿지 않는")))
+        robot.screenshot("widget_config_transfer.png")
+
+        device.findObject(By.scrollable(true))?.scroll(Direction.DOWN, 1f)
+        device.waitForIdle()
+        val addButton = device.wait(Until.findObject(By.text("위젯 추가")), TIMEOUT_MS)
+        assertNotNull("추가 버튼을 찾아야 한다", addButton)
+        // Compose 버튼은 글자(자식)와 버튼 본체(부모)가 따로 잡힌다 — 꺼짐 상태는 본체에 있다
+        assertTrue("환승 1회 경로는 저장할 수 있어야 한다", (addButton.parent ?: addButton).isEnabled)
+        addButton.click()
+
+        val saved = awaitSavedData()
+        assertEquals("영등포", saved.startStation)
+        assertEquals("문래", saved.destinationStation)
+    }
+
+    @Test
+    fun 환승_한_번으로_닿지_않는_두_역은_저장할_수_없다() {
+        val fields = robot.editFields()
+        robot.selectStation(fields[0], "북한산우이")
+        robot.selectStation(fields[1], "춘천")
+
+        assertTrue(
+            "닿지 않는다는 안내가 보여야 한다",
+            device.wait(Until.hasObject(By.textContains("닿지 않는")), TIMEOUT_MS),
+        )
+        device.findObject(By.scrollable(true))?.scroll(Direction.DOWN, 1f)
+        device.waitForIdle()
+        val addButton = device.wait(Until.findObject(By.text("위젯 추가")), TIMEOUT_MS)
+        assertNotNull("추가 버튼을 찾아야 한다", addButton)
+        // Compose 버튼은 글자(자식)와 버튼 본체(부모)가 따로 잡힌다 — 꺼짐 상태는 본체에 있다
+        val button = addButton.parent ?: addButton
+        assertTrue("닿지 않는 구간은 추가 버튼이 꺼져 있어야 한다", !button.isEnabled)
+    }
+
     /** 저장은 비동기(첫 조회 포함)라 설정이 반영될 때까지 잠깐 기다린다. */
     private fun awaitSavedData(): ArrivalWidgetData = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext

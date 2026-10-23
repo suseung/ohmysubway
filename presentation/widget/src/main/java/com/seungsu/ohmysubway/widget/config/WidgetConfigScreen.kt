@@ -115,9 +115,17 @@ private fun WidgetConfigContent(
         if (state.notConnected) {
             Spacer(modifier = Modifier.height(12.dp))
             Text(
-                text = "두 역이 같은 노선으로 연결되어 있지 않아요. 환승 없는 구간만 지원해요.",
+                text = "한 번 갈아타서는 닿지 않는 역이에요. 환승 1회까지만 지원해요.",
                 style = SsTheme.typos.regular.font12,
                 color = colors.system.red,
+            )
+        }
+        state.transferHint?.let { hint ->
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                text = hint,
+                style = SsTheme.typos.regular.font12,
+                color = colors.label.onBgSecondary,
             )
         }
 

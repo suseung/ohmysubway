@@ -68,10 +68,12 @@ private fun WidgetContent(data: ArrivalWidgetData) {
     val compact = size.height < COMPACT_HEIGHT
     val showTerminal = size.width >= TERMINAL_MIN_WIDTH
     val showUpdatedAt = size.width >= TIMESTAMP_MIN_WIDTH && !compact
+    val transfer = data.transfer?.takeIf { data.configured }
     val maxRows = if (compact) {
         1
     } else {
-        ((size.height.value - HEADER_HEIGHT_DP) / ROW_HEIGHT_DP).toInt().coerceIn(1, MAX_WIDGET_ROWS)
+        val transferHeight = if (transfer != null) ROW_HEIGHT_DP else 0f
+        ((size.height.value - HEADER_HEIGHT_DP - transferHeight) / ROW_HEIGHT_DP).toInt().coerceIn(1, MAX_WIDGET_ROWS)
     }
 
     Column(
@@ -90,6 +92,7 @@ private fun WidgetContent(data: ArrivalWidgetData) {
             showUpdatedAt = showUpdatedAt,
             stale = data.errorMessage != null,
         )
+        if (transfer != null) TransferRow(transfer, colors, compact)
         if (!compact) Spacer(GlanceModifier.height(6.dp))
 
         when {
@@ -120,6 +123,25 @@ private fun WidgetContent(data: ArrivalWidgetData) {
             }
         }
     }
+}
+
+/** 환승역과 내릴 칸·문. 칸·문 값은 강조색으로 눈에 띄게 한다. */
+@Composable
+private fun TransferRow(
+    transfer: WidgetTransfer,
+    colors: ResolvedWidgetColors,
+    compact: Boolean,
+) {
+    Text(
+        text = transfer.summary(),
+        style = TextStyle(
+            color = androidx.glance.unit.ColorProvider(colors.accent),
+            fontSize = if (compact) 11.sp else 12.sp,
+            fontWeight = FontWeight.Bold,
+        ),
+        maxLines = 1,
+        modifier = GlanceModifier.fillMaxWidth(),
+    )
 }
 
 @Composable

@@ -43,8 +43,8 @@ object TransferPlanner {
         plans(lines, start, dest).firstOrNull()
 
     /**
-     * 정차 역 수 합이 가장 적은 환승 경로들. 같은 값으로 비기는 후보가 여럿이면 모두 돌려준다 —
-     * 어느 쪽이 나은지는 칸·문 정보가 있는지에 달려 있어 호출하는 쪽이 고른다.
+     * 정차 역 수 합이 가장 적은 환승 경로들. 같은 값으로 비기는 후보가 여럿이면 모두 돌려준다
+     * ([plan] 은 그중 첫 번째를 쓴다).
      */
     fun plans(lines: List<SubwayLine>, start: String, dest: String): List<TransferPlan> {
         val best = ArrayList<Candidate>()

@@ -20,9 +20,3 @@ data class SubwayRouteDto(
     val circular: Boolean = false,
     val stations: List<String> = emptyList(),
 )
-
-/** `fast_transfer.json` — tools/gen_fast_transfer.py 가 만든다. 행 = [노선, 역, 종착역, 환승선, 환승이후역, 환승기점역, 칸, 문] */
-@Serializable
-data class FastTransferDto(
-    val entries: List<List<kotlinx.serialization.json.JsonPrimitive>> = emptyList(),
-)

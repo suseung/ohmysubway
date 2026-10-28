@@ -26,7 +26,7 @@ import java.io.File
  * 다시 시작해 손으로 띄운 설정 화면을 닫아버린다. 이 방법은 둘 다 피한다.
  *
  * 결과: `/sdcard/Android/data/com.seungsu.ohmysubway/files/widget_<구간>_<크기>.png`
- * 구간 지정: `-e start 영등포 -e dest 문래` (없으면 아래 기본 3가지: 환승 / 방향 모름 / 직통)
+ * 구간 지정: `-e start 영등포 -e dest 문래` (없으면 아래 기본 2가지: 환승 / 직통)
  */
 @RunWith(AndroidJUnit4::class)
 class WidgetRenderCaptureTest {
@@ -40,7 +40,6 @@ class WidgetRenderCaptureTest {
         } else {
             listOf(
                 Triple("transfer", "영등포", "문래"),
-                Triple("ambiguous", "종각", "을지로입구"),
                 Triple("direct", "강남", "성수"),
             )
         }

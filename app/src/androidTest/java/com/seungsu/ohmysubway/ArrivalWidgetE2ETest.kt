@@ -79,8 +79,8 @@ class ArrivalWidgetE2ETest {
     }
 
     @Test
-    fun 환승이_필요한_두_역이면_환승역과_내릴_칸이_저장된다() = runBlocking {
-        // 영등포(1호선) → 문래(2호선): 신도림에서 환승. 영등포→신도림은 신창·인천 방향이라 6-2.
+    fun 환승이_필요한_두_역이면_환승역이_저장된다() = runBlocking {
+        // 영등포(1호선) → 문래(2호선): 신도림에서 2호선으로 환승
         val data = configureAndRead(startStation = "영등포", destinationStation = "문래")
 
         assertNull("오류 없이 조회돼야 한다: ${data.errorMessage}", data.errorMessage)
@@ -88,7 +88,7 @@ class ArrivalWidgetE2ETest {
         assertNotNull("환승 안내가 있어야 한다", transfer)
         assertEquals("신도림", transfer!!.station)
         assertEquals("2호선", transfer.toLineName)
-        assertEquals(listOf("6-2"), transfer.carDoors)
+        assertEquals("신도림 2호선 환승", transfer.summary())
         // 보여주는 열차는 시작역(1호선)에서 환승역 방향이어야 한다
         data.arrivals.forEach { assertEquals("1호선", it.lineName) }
     }

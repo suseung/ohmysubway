@@ -129,7 +129,7 @@ private fun WidgetContent(data: ArrivalWidgetData) {
     }
 }
 
-/** 환승역과 내릴 칸·문. 칸·문 값은 강조색으로 눈에 띄게 한다. */
+/** 어디서 무슨 노선으로 갈아타는지. 강조색으로 눈에 띄게 한다. */
 @Composable
 private fun TransferRow(
     transfer: WidgetTransfer,

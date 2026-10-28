@@ -67,6 +67,20 @@ data class ArrivalWidgetData(
         /** 내릴 자리 글자 수 제한. 2×1(160dp) 위젯 한 줄에 들어가는 정도. */
         const val PREFERRED_SPOT_MAX_LENGTH = 20
 
+        /**
+         * 내릴 자리를 [PREFERRED_SPOT_MAX_LENGTH] 글자로 자른다. 글자는 코드포인트로 센다 —
+         * String.take 는 UTF-16 단위라 이모지(두 칸)를 반으로 잘라 깨진 글자(�)가 저장됐다.
+         */
+        fun limitSpot(raw: String): String {
+            val text = raw.replace('\n', ' ')
+            val count = text.codePointCount(0, text.length)
+            if (count <= PREFERRED_SPOT_MAX_LENGTH) return text
+            return text.substring(0, text.offsetByCodePoints(0, PREFERRED_SPOT_MAX_LENGTH))
+        }
+
+        /** 입력칸 아래 "(n/20)" 에 쓰는 글자 수. [limitSpot] 과 같은 기준(코드포인트). */
+        fun spotLength(text: String): Int = text.codePointCount(0, text.length)
+
         val PREF_KEY = stringPreferencesKey("arrival_widget_data")
 
         private val json = Json { ignoreUnknownKeys = true }

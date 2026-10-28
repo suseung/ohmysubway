@@ -75,7 +75,7 @@ class WidgetConfigViewModel @Inject constructor(
 
             is WidgetConfigIntent.UpdatePreferredSpot -> setState {
                 // 줄바꿈은 위젯 한 줄을 깨므로 공백으로 바꾸고, 글자 수를 자른다.
-                copy(preferredSpot = intent.spot.replace('\n', ' ').take(ArrivalWidgetData.PREFERRED_SPOT_MAX_LENGTH))
+                copy(preferredSpot = ArrivalWidgetData.limitSpot(intent.spot))
             }
 
             WidgetConfigIntent.Save -> save()

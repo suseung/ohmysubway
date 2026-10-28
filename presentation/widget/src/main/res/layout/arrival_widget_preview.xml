@@ -29,14 +29,6 @@
             android:textColor="#FFFFFF"
             android:textSize="14sp"
             android:textStyle="bold" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:includeFontPadding="false"
-            android:text="18:24"
-            android:textColor="#C7FFFFFF"
-            android:textSize="10sp" />
     </LinearLayout>
 
     <LinearLayout

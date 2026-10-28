@@ -170,7 +170,7 @@ private fun PreferredSpotField(
         label = { Text(text = "내릴 자리(선택)") },
         placeholder = { Text(text = "예: 7-3, 계단 앞 4-1") },
         supportingText = {
-            Text(text = "적어 두면 위젯에 같이 보여요 (${state.preferredSpot.length}/${ArrivalWidgetData.PREFERRED_SPOT_MAX_LENGTH})")
+            Text(text = "적어 두면 위젯에 같이 보여요 (${ArrivalWidgetData.spotLength(state.preferredSpot)}/${ArrivalWidgetData.PREFERRED_SPOT_MAX_LENGTH})")
         },
         singleLine = true,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),

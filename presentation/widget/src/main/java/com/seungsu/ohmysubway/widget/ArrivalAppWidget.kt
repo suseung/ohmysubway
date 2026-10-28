@@ -40,9 +40,6 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import com.seungsu.ohmysubway.common.util.formatRemaining
 import com.seungsu.ohmysubway.domain.util.stationDisplayName
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 class ArrivalAppWidget : GlanceAppWidget() {
 
@@ -67,7 +64,6 @@ private fun WidgetContent(data: ArrivalWidgetData) {
     val colors = data.appearance.resolveColors()
     val compact = size.height < COMPACT_HEIGHT
     val showTerminal = size.width >= TERMINAL_MIN_WIDTH
-    val showUpdatedAt = size.width >= TIMESTAMP_MIN_WIDTH && !compact
     // 높이가 낮은 위젯(compact)은 도착 한 줄이 우선이다 — 환승·자리 줄까지 넣으면 도착 줄이 밀려난다.
     val guideLine = if (data.configured && !compact) guideLineText(data) else null
     val maxRows = when {
@@ -93,8 +89,6 @@ private fun WidgetContent(data: ArrivalWidgetData) {
             data = data,
             colors = colors,
             compact = compact,
-            showUpdatedAt = showUpdatedAt,
-            stale = data.errorMessage != null,
         )
         if (guideLine != null) GuideRow(guideLine, colors, compact)
         if (!compact) Spacer(GlanceModifier.height(6.dp))
@@ -168,8 +162,6 @@ private fun HeaderRow(
     data: ArrivalWidgetData,
     colors: ResolvedWidgetColors,
     compact: Boolean,
-    showUpdatedAt: Boolean,
-    stale: Boolean,
 ) {
     Row(
         modifier = GlanceModifier.fillMaxWidth(),
@@ -189,17 +181,6 @@ private fun HeaderRow(
             maxLines = 1,
             modifier = GlanceModifier.defaultWeight(),
         )
-        if (showUpdatedAt && data.updatedAtMillis > 0) {
-            Text(
-                // 새로고침이 실패해 예전 정보를 보여주는 중이면 시각 앞에 표시를 남긴다
-                text = if (stale) "!${formatTime(data.updatedAtMillis)}" else formatTime(data.updatedAtMillis),
-                style = TextStyle(
-                    color = androidx.glance.unit.ColorProvider(colors.secondaryText),
-                    fontSize = 10.sp,
-                ),
-                maxLines = 1,
-            )
-        }
     }
 }
 
@@ -304,9 +285,6 @@ private fun InfoText(message: String, color: androidx.compose.ui.graphics.Color,
     )
 }
 
-private fun formatTime(millis: Long): String =
-    SimpleDateFormat("HH:mm", Locale.KOREA).format(Date(millis))
-
 private const val MAX_WIDGET_ROWS = 4
 private const val HEADER_HEIGHT_DP = 30f
 private const val ROW_HEIGHT_DP = 20f
@@ -314,4 +292,3 @@ private const val TRANSFER_CHROME_HEIGHT_DP = 70f
 private const val TRANSFER_ROW_HEIGHT_DP = 22f
 private val COMPACT_HEIGHT = 80.dp
 private val TERMINAL_MIN_WIDTH = 210.dp
-private val TIMESTAMP_MIN_WIDTH = 150.dp

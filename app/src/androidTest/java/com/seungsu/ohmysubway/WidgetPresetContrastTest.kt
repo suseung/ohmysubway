@@ -38,7 +38,7 @@ class WidgetPresetContrastTest {
                 }
             }
 
-            // 보조 글자(갱신 시각)는 옅게 쓰는 게 의도라 본문보다 기준을 낮춘다
+            // 보조 글자(종착역·안내 문구)는 옅게 쓰는 게 의도라 본문보다 기준을 낮춘다
             val secondary = background contrastWith colors.secondaryText.flattenOver(background)
             if (secondary < MIN_SECONDARY_CONTRAST) {
                 failures += "$name 보조 ${"%.1f".format(secondary)}:1"

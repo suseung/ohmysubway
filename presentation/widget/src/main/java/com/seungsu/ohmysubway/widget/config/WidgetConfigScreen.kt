@@ -311,17 +311,16 @@ private fun WidgetPreviewCard(
             .padding(horizontal = 10.dp, vertical = 8.dp),
     ) {
         Text(
-            text = "${state.selectedStart ?: "시작역"}→${state.selectedDest ?: "도착역"}",
+            // 실제 위젯과 같은 머리글: "불광→합정 (3-3)"
+            text = "${state.selectedStart ?: "시작역"}→${state.selectedDest ?: "도착역"}" +
+                state.preferredSpot.trim().let { if (it.isEmpty()) "" else " ($it)" },
             style = SsTheme.typos.bold.font14,
             color = resolved.primaryText,
         )
-        val spot = state.preferredSpot.trim()
-        if (spot.isNotEmpty()) {
-            // 실제 위젯과 같은 문구: 직통 "🚪 7-3", 환승 "신도림 2호선 환승 · 7-3" (환승역은 설정 화면 안내에서 뽑는다)
-            val transfer = state.transferStation?.let { (station, line) -> "$station $line 환승" }
+        val transfer = state.transferStation?.let { (station, line) -> "$station $line 환승" }
+        if (transfer != null) {
             Text(
-                text = listOfNotNull(transfer, spot.ifEmpty { null }).joinToString(" · ")
-                    .let { if (transfer == null) "🚪 $it" else it },
+                text = transfer,
                 style = SsTheme.typos.bold.font12,
                 color = resolved.accent,
                 maxLines = 1,

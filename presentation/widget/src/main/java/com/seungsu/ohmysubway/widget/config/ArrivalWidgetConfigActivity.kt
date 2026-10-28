@@ -60,6 +60,8 @@ class ArrivalWidgetConfigActivity : ComponentActivity() {
                     .getGlanceIdBy(appWidgetId)
                 ArrivalWidgetUpdater.readData(applicationContext, glanceId)
             }.getOrNull() ?: return@launch
+            // 새로 놓는 위젯은 저장된 설정이 없다 — 빈 화면 그대로 둔다.
+            if (!existing.configured) return@launch
 
             viewModel.dispatch(
                 WidgetConfigIntent.Load(
@@ -67,6 +69,7 @@ class ArrivalWidgetConfigActivity : ComponentActivity() {
                         startStation = existing.startStation,
                         destinationStation = existing.destinationStation,
                         appearance = existing.appearance,
+                        preferredSpot = existing.preferredSpot,
                     ),
                 ),
             )
@@ -77,6 +80,7 @@ class ArrivalWidgetConfigActivity : ComponentActivity() {
         startStation: String,
         destinationStation: String,
         appearance: WidgetAppearance,
+        preferredSpot: String,
     ) {
         lifecycleScope.launch {
             val glanceId = GlanceAppWidgetManager(this@ArrivalWidgetConfigActivity)
@@ -87,7 +91,11 @@ class ArrivalWidgetConfigActivity : ComponentActivity() {
                 startStation = startStation,
                 destinationStation = destinationStation,
                 appearance = appearance,
+                preferredSpot = preferredSpot,
             )
+            // 새 위젯이면 RESULT_OK 여야 홈 화면에 남는다. 다시 설정(reconfigure)에서는 결과와 상관없이
+            // 위젯이 남지만 같은 값을 돌려준다. 뒤로가기로 나가면 RESULT_CANCELED — 새 위젯은 취소되고,
+            // 다시 설정 중이던 위젯은 저장 없이 그대로 남는다.
             setResult(
                 RESULT_OK,
                 Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId),

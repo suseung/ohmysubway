@@ -7,6 +7,7 @@ import com.seungsu.ohmysubway.domain.usecase.SearchStationsUseCase
 import com.seungsu.ohmysubway.domain.util.DirectionResolver
 import com.seungsu.ohmysubway.domain.util.TransferPlanner
 import com.seungsu.ohmysubway.domain.util.stationDisplayName
+import com.seungsu.ohmysubway.widget.ArrivalWidgetData
 import com.seungsu.ohmysubway.widget.MIN_ALPHA
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -22,8 +23,12 @@ class WidgetConfigViewModel @Inject constructor(
     override suspend fun processIntent(intent: WidgetConfigIntent) {
         when (intent) {
             is WidgetConfigIntent.Load -> {
+                // 화면이 다시 만들어져 Load 가 또 와도 사용자가 고치던 값을 덮지 않는다.
+                if (currentState { reconfiguring }) return
                 setState {
                     copy(
+                        reconfiguring = true,
+                        preferredSpot = intent.data.preferredSpot,
                         startQuery = intent.data.startStation,
                         destQuery = intent.data.destinationStation,
                         selectedStart = intent.data.startStation.ifBlank { null },
@@ -35,13 +40,13 @@ class WidgetConfigViewModel @Inject constructor(
             }
 
             is WidgetConfigIntent.UpdateStartQuery -> {
-                setState { copy(startQuery = intent.query, selectedStart = null, notConnected = false, transferHint = null) }
+                setState { copy(startQuery = intent.query, selectedStart = null, notConnected = false, transferHint = null, transferStation = null) }
                 val results = search(intent.query)
                 setState { copy(startResults = results) }
             }
 
             is WidgetConfigIntent.UpdateDestQuery -> {
-                setState { copy(destQuery = intent.query, selectedDest = null, notConnected = false, transferHint = null) }
+                setState { copy(destQuery = intent.query, selectedDest = null, notConnected = false, transferHint = null, transferStation = null) }
                 val results = search(intent.query)
                 setState { copy(destResults = results) }
             }
@@ -68,6 +73,11 @@ class WidgetConfigViewModel @Inject constructor(
                 copy(appearance = appearance.copy(backgroundAlpha = intent.alpha.coerceIn(MIN_ALPHA, 1f)))
             }
 
+            is WidgetConfigIntent.UpdatePreferredSpot -> setState {
+                // 줄바꿈은 위젯 한 줄을 깨므로 공백으로 바꾸고, 글자 수를 자른다.
+                copy(preferredSpot = intent.spot.replace('\n', ' ').take(ArrivalWidgetData.PREFERRED_SPOT_MAX_LENGTH))
+            }
+
             WidgetConfigIntent.Save -> save()
         }
     }
@@ -88,6 +98,7 @@ class WidgetConfigViewModel @Inject constructor(
             copy(
                 notConnected = !direct && plan == null,
                 transferHint = plan?.let { "${it.station.stationDisplayName}에서 ${it.toLeg.lineName}(으)로 환승해요" },
+                transferStation = plan?.let { it.station.stationDisplayName to it.toLeg.lineName },
             )
         }
     }
@@ -102,6 +113,7 @@ class WidgetConfigViewModel @Inject constructor(
                 startStation = start,
                 destinationStation = dest,
                 appearance = state.appearance,
+                preferredSpot = state.preferredSpot.trim(),
             )
         }
     }

@@ -68,13 +68,13 @@ private fun WidgetContent(data: ArrivalWidgetData) {
     val compact = size.height < COMPACT_HEIGHT
     val showTerminal = size.width >= TERMINAL_MIN_WIDTH
     val showUpdatedAt = size.width >= TIMESTAMP_MIN_WIDTH && !compact
-    // 높이가 낮은 위젯(compact)은 도착 한 줄이 우선이다 — 환승 줄까지 넣으면 도착 줄이 밀려난다.
-    val transfer = data.transfer?.takeIf { data.configured && !compact }
+    // 높이가 낮은 위젯(compact)은 도착 한 줄이 우선이다 — 환승·자리 줄까지 넣으면 도착 줄이 밀려난다.
+    val guideLine = if (data.configured && !compact) guideLineText(data) else null
     val maxRows = when {
         compact -> 1
-        // 환승 줄이 있으면 머리글이 두 줄이라 도착 줄이 들어갈 자리가 한 줄 이상 줄어든다.
+        // 환승·자리 줄이 있으면 머리글이 두 줄이라 도착 줄이 들어갈 자리가 한 줄 이상 줄어든다.
         // 실측(에뮬레이터 렌더): 위 여백·머리글·환승 줄·아래 여백이 약 70dp, 도착 한 줄이 약 22dp.
-        transfer != null ->
+        guideLine != null ->
             ((size.height.value - TRANSFER_CHROME_HEIGHT_DP) / TRANSFER_ROW_HEIGHT_DP).toInt().coerceIn(1, MAX_WIDGET_ROWS)
         else ->
             ((size.height.value - HEADER_HEIGHT_DP) / ROW_HEIGHT_DP).toInt().coerceIn(1, MAX_WIDGET_ROWS)
@@ -96,7 +96,7 @@ private fun WidgetContent(data: ArrivalWidgetData) {
             showUpdatedAt = showUpdatedAt,
             stale = data.errorMessage != null,
         )
-        if (transfer != null) TransferRow(transfer, colors, compact)
+        if (guideLine != null) GuideRow(guideLine, colors, compact)
         if (!compact) Spacer(GlanceModifier.height(6.dp))
 
         when {
@@ -129,15 +129,30 @@ private fun WidgetContent(data: ArrivalWidgetData) {
     }
 }
 
-/** 어디서 무슨 노선으로 갈아타는지. 강조색으로 눈에 띄게 한다. */
+/**
+ * 머리글 아래 안내 한 줄: 환승역과 사용자가 적어 둔 내릴 자리.
+ * 직통이면 "🚪 7-3", 환승이면 "신도림 2호선 환승 · 7-3". 둘 다 없으면 null(줄을 안 그린다).
+ */
+private fun guideLineText(data: ArrivalWidgetData): String? {
+    val spot = data.preferredSpot.trim()
+    val transfer = data.transfer?.summary()
+    return when {
+        transfer != null && spot.isNotEmpty() -> "$transfer · $spot"
+        transfer != null -> transfer
+        spot.isNotEmpty() -> "🚪 $spot"
+        else -> null
+    }
+}
+
+/** 환승·내릴 자리 안내 한 줄. 강조색으로 눈에 띄게 한다. */
 @Composable
-private fun TransferRow(
-    transfer: WidgetTransfer,
+private fun GuideRow(
+    text: String,
     colors: ResolvedWidgetColors,
     compact: Boolean,
 ) {
     Text(
-        text = transfer.summary(),
+        text = text,
         style = TextStyle(
             color = androidx.glance.unit.ColorProvider(colors.accent),
             fontSize = if (compact) 11.sp else 12.sp,

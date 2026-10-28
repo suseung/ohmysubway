@@ -17,6 +17,8 @@ data class ArrivalWidgetData(
     /** 한 노선으로 안 이어져 갈아타야 할 때의 환승 안내. 직통이면 null. */
     val transfer: WidgetTransfer? = null,
     val appearance: WidgetAppearance = WidgetAppearance(),
+    /** 사용자가 적어 둔 내릴 자리(예: "7-3", "계단 앞 4-1"). 비어 있으면 위젯에 안 보인다. */
+    val preferredSpot: String = "",
 ) {
     val configured: Boolean
         get() = startStation.isNotBlank() && destinationStation.isNotBlank()
@@ -61,6 +63,9 @@ data class ArrivalWidgetData(
 
         /** 이 시간 안에 받아둔 데이터면 새로고침이 실패해도 계속 보여준다 */
         const val USABLE_ARRIVALS_MILLIS = 3 * 60_000L
+
+        /** 내릴 자리 글자 수 제한. 2×1(160dp) 위젯 한 줄에 들어가는 정도. */
+        const val PREFERRED_SPOT_MAX_LENGTH = 20
 
         val PREF_KEY = stringPreferencesKey("arrival_widget_data")
 

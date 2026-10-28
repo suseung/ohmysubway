@@ -20,7 +20,10 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,11 +36,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.seungsu.ohmysubway.common.component.StationSearchField
 import com.suseung.core.base.CollectEffect
 import com.suseung.designsystem.theme.SsTheme
+import com.seungsu.ohmysubway.widget.ArrivalWidgetData
 import com.seungsu.ohmysubway.widget.MIN_ALPHA
 import com.seungsu.ohmysubway.widget.WIDGET_BACKGROUND_PRESETS
 import com.seungsu.ohmysubway.widget.WidgetAppearance
@@ -46,7 +51,12 @@ import com.seungsu.ohmysubway.widget.resolveColors
 @Composable
 fun WidgetConfigScreen(
     viewModel: WidgetConfigViewModel,
-    onComplete: (startStation: String, destinationStation: String, appearance: WidgetAppearance) -> Unit,
+    onComplete: (
+        startStation: String,
+        destinationStation: String,
+        appearance: WidgetAppearance,
+        preferredSpot: String,
+    ) -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val uiAction = remember { viewModel::dispatch }
@@ -59,6 +69,7 @@ fun WidgetConfigScreen(
                     configEffect.startStation,
                     configEffect.destinationStation,
                     configEffect.appearance,
+                    configEffect.preferredSpot,
                 )
             }
         },
@@ -129,6 +140,9 @@ private fun WidgetConfigContent(
             )
         }
 
+        Spacer(modifier = Modifier.height(20.dp))
+        PreferredSpotField(state = state, uiAction = uiAction)
+
         Spacer(modifier = Modifier.height(28.dp))
         AppearanceSection(state = state, uiAction = uiAction)
 
@@ -138,9 +152,44 @@ private fun WidgetConfigContent(
             enabled = state.canSave,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Text(text = "위젯 추가")
+            Text(text = if (state.reconfiguring) "저장" else "위젯 추가")
         }
     }
+}
+
+/** 위젯에 같이 띄울 내릴 자리(선택). 한 줄, 글자 수 제한. */
+@Composable
+private fun PreferredSpotField(
+    state: WidgetConfigState,
+    uiAction: (WidgetConfigIntent) -> Unit,
+) {
+    val colors = SsTheme.colors
+    OutlinedTextField(
+        value = state.preferredSpot,
+        onValueChange = { uiAction(WidgetConfigIntent.UpdatePreferredSpot(it)) },
+        label = { Text(text = "내릴 자리(선택)") },
+        placeholder = { Text(text = "예: 7-3, 계단 앞 4-1") },
+        supportingText = {
+            Text(text = "적어 두면 위젯에 같이 보여요 (${state.preferredSpot.length}/${ArrivalWidgetData.PREFERRED_SPOT_MAX_LENGTH})")
+        },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+        // 다크 모드에서 기본 연회색 라벨·테두리가 배경에 묻히지 않게 테마 토큰으로 칠한다.
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedTextColor = colors.label.onBgPrimary,
+            unfocusedTextColor = colors.label.onBgPrimary,
+            cursorColor = colors.label.onBgPrimary,
+            focusedLabelColor = colors.label.onBgPrimary,
+            unfocusedLabelColor = colors.label.onBgPrimary,
+            focusedBorderColor = colors.label.onBgPrimary,
+            unfocusedBorderColor = colors.label.onBgTertiary,
+            focusedPlaceholderColor = colors.label.onBgTertiary,
+            unfocusedPlaceholderColor = colors.label.onBgTertiary,
+            focusedSupportingTextColor = colors.label.onBgSecondary,
+            unfocusedSupportingTextColor = colors.label.onBgSecondary,
+        ),
+        modifier = Modifier.fillMaxWidth(),
+    )
 }
 
 @Composable
@@ -266,6 +315,18 @@ private fun WidgetPreviewCard(
             style = SsTheme.typos.bold.font14,
             color = resolved.primaryText,
         )
+        val spot = state.preferredSpot.trim()
+        if (spot.isNotEmpty()) {
+            // 실제 위젯과 같은 문구: 직통 "🚪 7-3", 환승 "신도림 2호선 환승 · 7-3" (환승역은 설정 화면 안내에서 뽑는다)
+            val transfer = state.transferStation?.let { (station, line) -> "$station $line 환승" }
+            Text(
+                text = listOfNotNull(transfer, spot.ifEmpty { null }).joinToString(" · ")
+                    .let { if (transfer == null) "🚪 $it" else it },
+                style = SsTheme.typos.bold.font12,
+                color = resolved.accent,
+                maxLines = 1,
+            )
+        }
         Spacer(modifier = Modifier.height(6.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(

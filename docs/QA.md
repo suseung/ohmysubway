@@ -37,6 +37,18 @@ adb -s $E shell appwidget grantbind --package com.seungsu.ohmysubway --user 0
 | 여의도 → 용문 | 양평이 **아니라** 다른 환승역 (5호선 양평 ≠ 경의중앙선 양평) |
 | 강남 → 성수 | 직통 — 환승 줄이 **없어야** 한다 |
 
+## 내릴 자리 (위젯마다 직접 적는 자리)
+
+설정 화면의 한 줄 입력칸 **"내릴 자리(선택)"** 에 적은 값(예: `7-3`, `계단 앞 4-1`, 최대 20자)을 위젯 머리글 아래에 보여준다.
+- 직통: `🚪 7-3`
+- 환승: `신도림 2호선 환승 · 7-3` (환승 줄 뒤에 붙는다)
+- 비워 두면 줄이 없다. compact(높이 80dp 미만)는 환승 줄과 똑같이 **그리지 않는다**(도착 줄 우선).
+
+**이미 놓인 위젯 다시 설정**: `arrival_widget_info.xml` 의 `widgetFeatures="reconfigurable"` 이라 Android 12+ 런처에서
+위젯을 길게 누르면 설정(연필) 메뉴가 뜬다. 열리면 역·색·투명도·자리가 **미리 채워지고** 버튼이 `위젯 추가` 대신 **`저장`** 이다.
+역을 그대로 두고 저장하면 받아둔 도착정보·환승 안내가 **지워지지 않는다**(색·자리만 바뀜). 역을 바꾸면 새로 조회한다.
+뒤로가기로 나가면 저장 없이 위젯이 그대로 남아야 한다(새 위젯 추가 때만 취소 = 위젯 제거).
+
 ## 시나리오
 
 ### 1. 환승 로직 (앱 안 띄움)
@@ -51,15 +63,25 @@ adb -s $E shell am instrument -w -e class com.seungsu.ohmysubway.WidgetConfigUiT
 - 북한산우이 → 춘천: `한 번 갈아타서는 닿지 않는 역이에요` 가 보이고 **위젯 추가가 꺼져 있어야** 한다.
 - 알려진 실패: `역과_배경색을_고르면_위젯_추가_버튼이_활성화된다` 는 `배경색 남색` 접근성 이름이 지금 프리셋(1호선…9호선)과 안 맞아 **이 변경 전부터** 실패한다.
 
+### 2-1. 다시 설정 (UI)
+```bash
+adb -s $E shell am instrument -w -e class com.seungsu.ohmysubway.WidgetReconfigureUiTest com.seungsu.ohmysubway.test/androidx.test.runner.AndroidJUnitRunner
+```
+- 이미 설정된 위젯(영등포→문래, 자리 7-3, 2호선색 60%)으로 설정 화면을 열면 역·자리·색이 채워져 있고 버튼은 `저장`
+- 자리를 `4-1` 로 바꿔 저장 → 저장된 값의 자리만 바뀌고 도착정보·환승 안내·색은 그대로
+- 캡쳐 `widget_reconfigure.png` 로 라이트·다크(`cmd uimode night yes`) 모두 입력칸 라벨·테두리가 보이는지 본다
+- 실제 런처 길게 누르기 → 설정 메뉴는 테스트가 못 한다. 손으로 한 번 본다(Android 12+ 런처).
+
 ### 3. 위젯 화면 (그림으로 본다)
 ```bash
 adb -s $E shell am instrument -w -e class com.seungsu.ohmysubway.WidgetRenderCaptureTest com.seungsu.ohmysubway.test/androidx.test.runner.AndroidJUnitRunner
 adb -s $E pull /sdcard/Android/data/com.seungsu.ohmysubway/files/ ./widget_png/
 ```
-`widget_<구간>_<크기>.png` 6장(환승·직통 × 2x1·wide·compact)을 눈으로 본다.
+`widget_<구간>_<크기>.png` 16장(환승·환승+자리·직통·직통+자리 × 2x1·narrow(160dp)·wide·compact)을 눈으로 본다.
 - 환승: 제목 아래에 `신도림 2호선 환승` 한 줄(칸·문 번호가 **없어야** 한다), 그 아래에 **1호선** 열차(구로행·동인천행처럼 환승역 쪽)
 - compact(높이 70dp)는 환승 줄을 **그리지 않는다**(도착 줄이 우선) — 직통과 같아 보이는 게 맞다
 - 직통: 환승 줄 없음, 예전과 같음
+- 환승+자리: `신도림 2호선 환승 · 7-3`, 직통+자리: `🚪 계단 앞 4-1` — narrow(160dp)에서도 안 잘리고, compact 에선 줄이 없어야 한다
 - 글자가 잘리거나 도착 줄과 겹치지 않는지 (직통 compact 의 도착 줄이 반쯤 잘리는 건 이 기능 전부터의 모습)
 
 ### 4. 위젯 데이터 (실제 API)

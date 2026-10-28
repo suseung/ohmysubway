@@ -89,23 +89,37 @@ object ArrivalWidgetUpdater {
         alarmManager.set(AlarmManager.RTC, nextBoundary, pendingIntent)
     }
 
-    /** 위젯 설정을 저장하고 첫 조회까지 수행한다. */
+    /**
+     * 위젯 설정을 저장하고 첫 조회까지 수행한다.
+     *
+     * 이미 놓인 위젯을 다시 설정하는 경우(길게 눌러 설정) 역이 그대로면 받아둔 도착정보·환승 안내를
+     * 지우지 않고 색·투명도·내릴 자리만 바꾼다. 역이 바뀌었을 때만 새로 시작한다.
+     */
     suspend fun configure(
         context: Context,
         glanceId: GlanceId,
         startStation: String,
         destinationStation: String,
         appearance: WidgetAppearance = WidgetAppearance(),
+        preferredSpot: String = "",
     ) {
+        val spot = preferredSpot.trim().take(ArrivalWidgetData.PREFERRED_SPOT_MAX_LENGTH)
         stateMutex.withLock {
-            writeDataLocked(
-                context, glanceId,
+            val existing = readDataLocked(context, glanceId)
+            val sameRoute = existing.configured &&
+                existing.startStation == startStation &&
+                existing.destinationStation == destinationStation
+            val next = if (sameRoute) {
+                existing.copy(appearance = appearance, preferredSpot = spot)
+            } else {
                 ArrivalWidgetData(
                     startStation = startStation,
                     destinationStation = destinationStation,
                     appearance = appearance,
-                ),
-            )
+                    preferredSpot = spot,
+                )
+            }
+            writeDataLocked(context, glanceId, next)
         }
         refresh(context, glanceId)
     }

@@ -26,7 +26,7 @@ import java.io.File
  * 다시 시작해 손으로 띄운 설정 화면을 닫아버린다. 이 방법은 둘 다 피한다.
  *
  * 결과: `/sdcard/Android/data/com.seungsu.ohmysubway/files/widget_<구간>_<크기>.png`
- * 구간 지정: `-e start 영등포 -e dest 문래` (없으면 아래 기본 2가지: 환승 / 직통)
+ * 구간 지정: `-e start 영등포 -e dest 문래 [-e spot 7-3]` (없으면 아래 기본: 환승 / 직통, 각각 내릴 자리 없음·있음)
  */
 @RunWith(AndroidJUnit4::class)
 class WidgetRenderCaptureTest {
@@ -36,21 +36,35 @@ class WidgetRenderCaptureTest {
     fun 위젯을_크기별로_그려_파일로_남긴다() = runBlocking {
         val args = InstrumentationRegistry.getArguments()
         val cases = if (args.getString("start") != null && args.getString("dest") != null) {
-            listOf(Triple("custom", args.getString("start")!!, args.getString("dest")!!))
+            listOf(Case("custom", args.getString("start")!!, args.getString("dest")!!, args.getString("spot") ?: ""))
         } else {
             listOf(
-                Triple("transfer", "영등포", "문래"),
-                Triple("direct", "강남", "성수"),
+                Case("transfer", "영등포", "문래"),
+                Case("transfer_spot", "영등포", "문래", "7-3"),
+                Case("direct", "강남", "성수"),
+                Case("direct_spot", "강남", "성수", "계단 앞 4-1"),
             )
         }
-        val sizes = listOf("2x1" to (250 to 110), "wide" to (320 to 150), "compact" to (250 to 70))
+        // narrow = 2×1 최소 폭(160dp)
+        val sizes = listOf(
+            "2x1" to (250 to 110),
+            "narrow" to (160 to 110),
+            "wide" to (320 to 150),
+            "compact" to (250 to 70),
+        )
 
-        for ((name, start, dest) in cases) {
+        for ((name, start, dest, spot) in cases) {
             val host = AppWidgetHost(context, HOST_ID)
             val id = host.allocateAppWidgetId()
             AppWidgetManager.getInstance(context)
                 .bindAppWidgetIdIfAllowed(id, ComponentName(context, ArrivalWidgetReceiver::class.java))
-            ArrivalWidgetUpdater.configure(context, GlanceAppWidgetManager(context).getGlanceIdBy(id), start, dest)
+            ArrivalWidgetUpdater.configure(
+                context,
+                GlanceAppWidgetManager(context).getGlanceIdBy(id),
+                start,
+                dest,
+                preferredSpot = spot,
+            )
             delay(RENDER_SETTLE_MS)
 
             val info = AppWidgetManager.getInstance(context).getAppWidgetInfo(id)
@@ -85,6 +99,8 @@ class WidgetRenderCaptureTest {
             host.deleteAppWidgetId(id)
         }
     }
+
+    private data class Case(val name: String, val start: String, val dest: String, val spot: String = "")
 
     companion object {
         private const val HOST_ID = 3000

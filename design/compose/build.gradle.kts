@@ -15,5 +15,5 @@ android {
 }
 
 dependencies {
-    api("com.suseung:designsystem:0.2.0")
+    api("com.suseung:designsystem:0.4.1")
 }

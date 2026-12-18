@@ -90,6 +90,8 @@ adb -s $E shell am instrument -w -e class com.seungsu.ohmysubway.ArrivalWidgetE2
 ```
 3개 모두 통과. 운행 시간 밖이면 도착정보가 비어 있을 수 있다(오류가 아니다).
 
+- **설정의 '버전확인' 행 새 버전 뱃지(designsystem 0.4.1 SsLabelBadge)**: 새 버전이 있을 때만 버전 글자 왼쪽에 빨간 알약 모양 "N" 이 보이고(라이트·다크 모두), 없으면 안 보인다. 행을 눌러 업데이트 확인으로 가는 동작은 그대로.
+
 ## 함정
 - 예전 버전이 저장한 위젯 JSON 에는 `transfer.carDoors`·`directionKnown` 키가 남아 있다. `ArrivalWidgetData.decode` 가 `ignoreUnknownKeys` 라 그냥 무시된다 — 업데이트 후 기존 위젯이 "역을 설정해주세요"로 돌아가면 실패다.
 - 이름만 같은 다른 역은 환승역으로 잡지 않는다(`TransferPlanner.NOT_A_TRANSFER`: 양평 5호선↔경의중앙선, 신촌 2호선↔경의중앙선). 새로 발견하면 거기에 넣는다.

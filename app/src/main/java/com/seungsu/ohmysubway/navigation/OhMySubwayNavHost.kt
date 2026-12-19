@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.IntOffset
+import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavController
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -39,23 +41,40 @@ fun OhMySubwayNavHost(
         popEnterTransition = { slideInHorizontally(spec) { -it / 4 } },
         popExitTransition = { slideOutHorizontally(spec) { it } }
     ) {
-        composable<Screen.Home> {
+        composable<Screen.Home> { entry ->
             HomeScreen(
-                onGuideClick = { navController.navigate(Screen.Guide) },
-                onSettingsClick = { navController.navigate(Screen.Settings) },
+                onGuideClick = { navController.navigateFrom(entry, Screen.Guide) },
+                onSettingsClick = { navController.navigateFrom(entry, Screen.Settings) },
             )
         }
-        composable<Screen.Guide> {
-            GuideScreen(onBackClick = { navController.popBackStack() })
+        composable<Screen.Guide> { entry ->
+            GuideScreen(onBackClick = { navController.popFrom(entry) })
         }
-        composable<Screen.Settings> {
+        composable<Screen.Settings> { entry ->
             SettingsScreen(
-                onBack = { navController.popBackStack() },
-                onNavigateToVersionCheck = { navController.navigate(it) },
+                onBack = { navController.popFrom(entry) },
+                onNavigateToVersionCheck = { navController.navigateFrom(entry, it) },
             )
         }
-        composable<Screen.VersionCheck> {
-            VersionCheckScreen(onBack = { navController.popBackStack() })
+        composable<Screen.VersionCheck> { entry ->
+            VersionCheckScreen(onBack = { navController.popFrom(entry) })
         }
     }
+}
+
+/*
+ * 여러 번 눌러도 한 번만 이동한다.
+ * 목록·버튼을 빠르게 두 번 누르면 두 탭이 모두 navigate 를 불러 같은 화면이 두 장 쌓이고, 뒤로가기를 연타하면 두 화면이 빠졌다.
+ * 이동을 부른 화면(entry)이 아직 맨 위일 때만 이동한다. navigate·popBackStack 은 백스택을 즉시 바꾸므로 뒤따르는 탭은 무시된다.
+ * (RESUMED 로 가르지 않는 이유: 저장 완료처럼 앱이 뒤에 있을 때 오는 이동까지 막히기 때문)
+ */
+private fun NavController.isOnTop(entry: NavBackStackEntry): Boolean =
+    currentBackStackEntry?.id == entry.id
+
+private fun NavController.navigateFrom(entry: NavBackStackEntry, route: Any) {
+    if (isOnTop(entry)) navigate(route)
+}
+
+private fun NavController.popFrom(entry: NavBackStackEntry) {
+    if (isOnTop(entry)) popBackStack()
 }
